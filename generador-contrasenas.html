@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador Seguro de Contraseñas</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">J<span>M</span></div>
+    <div class="tagline">Generador de contraseñas seguras</div>
+    <div class="privacy-badge">Las contraseñas se generan localmente y nunca se almacenan</div>
+  </header>
+
+  <!-- Output card -->
+  <div class="card" style="animation-delay:.05s">
+    <div class="card-title">Contraseña generada</div>
+
+    <div class="output-wrap">
+      <textarea id="password-output" rows="2" readonly placeholder="Haz clic en GENERAR..."></textarea>
+      <button class="copy-btn" id="copy-btn" title="Copiar">⧉</button>
+    </div>
+
+    <div class="strength-row">
+      <span class="strength-label">Fortaleza</span>
+      <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+      <span class="strength-text" id="strength-text">—</span>
+    </div>
+
+    <div class="checks" id="checks"></div>
+  </div>
+
+  <!-- Config card -->
+  <div class="card" style="animation-delay:.1s">
+    <div class="card-title">Configuración</div>
+
+    <!-- Mode tabs -->
+    <div class="mode-tabs">
+      <button class="tab active" id="tab-random" onclick="switchMode('random')"> Aleatoria </button>
+      <button class="tab" id="tab-pass" onclick="switchMode('passphrase')">Passphrase</button>
+    </div>
+
+    <!-- Random options -->
+    <div id="random-opts">
+      <div class="slider-row" style="margin-bottom:1.2rem">
+        <div class="slider-header">
+          <span>Longitud</span>
+          <span class="slider-val" id="len-val">24</span>
+        </div>
+        <input type="range" id="length-slider" min="12" max="64" value="24" oninput="updateLen(this.value)" />
+      </div>
+
+      <div class="options-grid">
+        <div class="option active" id="opt-upper" onclick="toggle('opt-upper','useUpper')">
+          <div class="opt-info">
+            <div class="opt-name">Mayúsculas</div>
+            <div class="opt-desc">A – Z</div>
+          </div>
+          <div class="toggle"></div>
+        </div>
+        <div class="option active" id="opt-lower" onclick="toggle('opt-lower','useLower')">
+          <div class="opt-info">
+            <div class="opt-name">Minúsculas</div>
+            <div class="opt-desc">a – z</div>
+          </div>
+          <div class="toggle"></div>
+        </div>
+        <div class="option active" id="opt-digits" onclick="toggle('opt-digits','useDigits')">
+          <div class="opt-info">
+            <div class="opt-name">Números</div>
+            <div class="opt-desc">0 – 9</div>
+          </div>
+          <div class="toggle"></div>
+        </div>
+        <div class="option active" id="opt-special" onclick="toggle('opt-special','useSpecial')">
+          <div class="opt-info">
+            <div class="opt-name">Especiales</div>
+            <div class="opt-desc">!@#$%^&*</div>
+          </div>
+          <div class="toggle"></div>
+        </div>
+        <div class="option" id="opt-noambig" onclick="toggle('opt-noambig','noAmbig')">
+          <div class="opt-info">
+            <div class="opt-name">Sin ambiguos</div>
+            <div class="opt-desc">Evita 0 O l I 1</div>
+          </div>
+          <div class="toggle"></div>
+        </div>
+        <div class="option" id="opt-nosim" onclick="toggle('opt-nosim','noSim')">
+          <div class="opt-info">
+            <div class="opt-name">Sin similares</div>
+            <div class="opt-desc">Evita vV uU cC</div>
+          </div>
+          <div class="toggle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Passphrase options -->
+    <div id="passphrase-opts">
+      <div class="slider-row" style="margin-bottom:1.2rem">
+        <div class="slider-header">
+          <span>Número de palabras</span>
+          <span class="slider-val" id="words-val">5</span>
+        </div>
+        <input type="range" id="words-slider" min="4" max="10" value="5" oninput="updateWords(this.value)" />
+      </div>
+
+      <div class="options-grid">
+        <div class="option active" id="opt-pp-caps" onclick="toggle('opt-pp-caps','ppCaps')">
+          <div class="opt-info">
+            <div class="opt-name">Capitalizar</div>
+            <div class="opt-desc">Primera en mayúscula</div>
+          </div>
+          <div class="toggle"></div>
+        </div>
+        <div class="option active" id="opt-pp-num" onclick="toggle('opt-pp-num','ppNum')">
+          <div class="opt-info">
+            <div class="opt-name">Añadir número</div>
+            <div class="opt-desc">Dígito al final</div>
+          </div>
+          <div class="toggle"></div>
+        </div>
+        <div class="option active" id="opt-pp-sym" onclick="toggle('opt-pp-sym','ppSym')">
+          <div class="opt-info">
+            <div class="opt-name">Símbolo</div>
+            <div class="opt-desc">Carácter especial</div>
+          </div>
+          <div class="toggle"></div>
+        </div>
+      </div>
+
+      <div class="slider-row" style="margin-top:1.2rem">
+        <div class="slider-header"><span>Separador</span></div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem" id="sep-btns">
+          <button class="tab active" style="flex:0;padding:.3rem .8rem;font-size:.75rem" onclick="setSep('-',this)">-</button>
+          <button class="tab" style="flex:0;padding:.3rem .8rem;font-size:.75rem" onclick="setSep('.',this)">.</button>
+          <button class="tab" style="flex:0;padding:.3rem .8rem;font-size:.75rem" onclick="setSep('_',this)">_</button>
+          <button class="tab" style="flex:0;padding:.3rem .8rem;font-size:.75rem" onclick="setSep('@',this)">@</button>
+          <button class="tab" style="flex:0;padding:.3rem .8rem;font-size:.75rem" onclick="setSep('',this)">ninguno</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generate button -->
+  <button class="gen-btn" onclick="generate()"> GENERAR CONTRASEÑA </button>
+
+  <!-- Privacy note -->
+  <div class="privacy-note" style="margin-top:2rem">
+    <strong>PRIVACIDAD GARANTIZADA POR DISEÑO.</strong><br>
+    Esta herramienta funciona completamente en tu navegador.<br>
+    Ningún dato sale de tu dispositivo - Sin cookies - Sin logs - Sin retenciones
+  </div>
+
+</div>
+
+<script>
+  // ─── State ───────────────────────────────────────────────────────────────
+  const state = {
+    mode: 'random',
+    length: 24,
+    useUpper:  true,
+    useLower:  true,
+    useDigits: true,
+    useSpecial: true,
+    noAmbig: false,
+    noSim:   false,
+    wordCount: 5,
+    ppCaps: true,
+    ppNum:  true,
+    ppSym:  true,
+    separator: '-',
+  };
+
+  // ─── Character sets ───────────────────────────────────────────────────────
+  const CHARS = {
+    upper:   'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    lower:   'abcdefghijklmnopqrstuvwxyz',
+    digits:  '0123456789',
+    special: '!@#$%^&*()-_=+[]{}|;:,.<>?',
+    ambig:   'O0Il1',
+    sim:     'vVuUcCwW',
+  };
+
+  // ─── Word list (subset for passphrases — 150 palabras en español) ─────────
+  const WORDS = [
+    'árbol','nube','piedra','río','luna','viento','mar','fuego','tierra','cielo',
+    'flor','tigre','dragón','lobo','cóndor','montaña','valle','selva','desierto','lago',
+    'puente','torre','barco','tren','camino','libro','carta','mapa','clave','código',
+    'sombra','luz','roca','volcán','glaciar','cascada','océano','isla','bosque','pradera',
+    'trueno','rayo','tormenta','brisa','aurora','crepúsculo','estrella','planeta','cometa','galaxia',
+    'cristal','metal','madera','bronce','hierro','plata','diamante','rubí','zafiro','esmeralda',
+    'corona','escudo','espada','lanza','arco','flecha','hacha','maza','casco','armadura',
+    'castillo','fortaleza','muralla','mazmorra','laberinto','portal','nexo','vórtice','grieta','umbral',
+    'enigma','misterio','secreto','cifra','señal','huella','rastro','vestigio','indicio','pista',
+    'turbo','vector','pulso','nexo','delta','gamma','sigma','omega','alfa','beta',
+    'cobra','águila','pantera','zorro','búho','ciervo','bisonte','ballena','delfín','jaguar',
+    'mango','coco','limón','cactus','cedro','pino','sauce','roble','bambú','palma',
+    'tambor','flauta','trompa','viola','arpa','laúd','clave','órgano','campana','gong',
+    'vapor','plasma','fotón','neutrón','cuarzo','lítio','sodio','cobre','zinc','cobalto',
+    'bruma','niebla','rocío','escarcha','granizo','nieve','lluvia','huracan','ciclón','monzón',
+  ];
+
+  // ─── Crypto random ────────────────────────────────────────────────────────
+  function cryptoRandInt(max) {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    return arr[0] % max;
+  }
+
+  function pickFrom(pool) {
+    return pool[cryptoRandInt(pool.length)];
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = cryptoRandInt(i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // ─── Generate random password ─────────────────────────────────────────────
+  function buildPool() {
+    let upper   = CHARS.upper;
+    let lower   = CHARS.lower;
+    let digits  = CHARS.digits;
+    let special = CHARS.special;
+
+    if (state.noAmbig) {
+      const rm = s => [...CHARS.ambig].reduce((a, c) => a.replace(new RegExp(c,'g'), ''), s);
+      upper = rm(upper); lower = rm(lower); digits = rm(digits);
+    }
+    if (state.noSim) {
+      const rm = s => [...CHARS.sim].reduce((a, c) => a.replace(new RegExp(c,'g'), ''), s);
+      upper = rm(upper); lower = rm(lower);
+    }
+
+    let pool = '';
+    if (state.useUpper)   pool += upper;
+    if (state.useLower)   pool += lower;
+    if (state.useDigits)  pool += digits;
+    if (state.useSpecial) pool += special;
+
+    if (!pool) pool = CHARS.lower;
+    return { pool, upper, lower, digits, special };
+  }
+
+  function generateRandom() {
+    const { pool, upper, lower, digits, special } = buildPool();
+    const len = state.length;
+    const chars = [];
+
+    // Guaranteed minimums
+    if (state.useUpper)   { chars.push(pickFrom(upper));   chars.push(pickFrom(upper)); }
+    if (state.useLower)   { chars.push(pickFrom(lower));   chars.push(pickFrom(lower)); }
+    if (state.useDigits)  { chars.push(pickFrom(digits));  chars.push(pickFrom(digits)); }
+    if (state.useSpecial) { chars.push(pickFrom(special)); chars.push(pickFrom(special)); }
+
+    while (chars.length < len) chars.push(pickFrom(pool));
+    shuffle(chars);
+    return chars.slice(0, len).join('');
+  }
+
+  // ─── Generate passphrase ──────────────────────────────────────────────────
+  function generatePassphrase() {
+    const wordArr = [];
+    for (let i = 0; i < state.wordCount; i++) {
+      let w = WORDS[cryptoRandInt(WORDS.length)];
+      if (state.ppCaps) w = w.charAt(0).toUpperCase() + w.slice(1);
+      wordArr.push(w);
+    }
+
+    let pass = wordArr.join(state.separator);
+
+    if (state.ppNum) {
+      const digits = '23456789';
+      pass += state.separator + pickFrom(digits) + pickFrom(digits);
+    }
+    if (state.ppSym) {
+      const syms = '!@#$%&*';
+      pass += pickFrom(syms);
+    }
+    return pass;
+  }
+
+  // ─── Strength ─────────────────────────────────────────────────────────────
+  function calcStrength(pwd) {
+    let score = 0;
+    const len = pwd.length;
+
+    if (len >= 16) score += 20;
+    else if (len >= 12) score += 12;
+    else score += 5;
+
+    if (/[A-Z]/.test(pwd)) score += 15;
+    if (/[a-z]/.test(pwd)) score += 15;
+    if (/[0-9]/.test(pwd)) score += 15;
+    if (/[^A-Za-z0-9]/.test(pwd)) score += 20;
+    if (len >= 20) score += 10;
+    if (len >= 32) score += 5;
+
+    // Penalize patterns
+    if (/(.)\1{2,}/.test(pwd)) score -= 10;
+
+    return Math.max(0, Math.min(100, score));
+  }
+
+  function strengthLabel(s) {
+    if (s >= 85) return { text: 'Muy fuerte', color: '#00ff88' };
+    if (s >= 65) return { text: 'Fuerte',     color: '#7fff00' };
+    if (s >= 40) return { text: 'Media',      color: '#ffb300' };
+    return                { text: 'Débil',      color: '#ff4c5e' };
+  }
+
+  // ─── Validation checks ────────────────────────────────────────────────────
+  function getChecks(pwd) {
+    return [
+      { label: '≥16 chars',  ok: pwd.length >= 16 },
+      { label: 'Mayúscula',  ok: /[A-Z]/.test(pwd) },
+      { label: 'Minúscula',  ok: /[a-z]/.test(pwd) },
+      { label: '≥2 dígitos', ok: (pwd.match(/[0-9]/g)||[]).length >= 2 },
+      { label: 'Especial',   ok: /[^A-Za-z0-9]/.test(pwd) },
+      { label: 'Sin triples',ok: !(/(.)\1{2,}/.test(pwd)) },
+    ];
+  }
+
+  // ─── UI updates ───────────────────────────────────────────────────────────
+  function renderStrength(pwd) {
+    const s = calcStrength(pwd);
+    const { text, color } = strengthLabel(s);
+    const fill = document.getElementById('strength-fill');
+    const label = document.getElementById('strength-text');
+    fill.style.width = s + '%';
+    fill.style.background = color;
+    label.style.color = color;
+    label.textContent = text;
+  }
+
+  function renderChecks(pwd) {
+    const container = document.getElementById('checks');
+    const checks = getChecks(pwd);
+    container.innerHTML = checks.map(c =>
+      `<span class="check-item ${c.ok ? 'ok' : 'fail'}">${c.ok ? '✓' : '✗'} ${c.label}</span>`
+    ).join('');
+  }
+
+  function generate() {
+    const el = document.getElementById('password-output');
+    el.classList.add('generating');
+    setTimeout(() => el.classList.remove('generating'), 1200);
+
+    const pwd = state.mode === 'passphrase' ? generatePassphrase() : generateRandom();
+    el.value = pwd;
+    renderStrength(pwd);
+    renderChecks(pwd);
+  }
+
+  // ─── Controls ─────────────────────────────────────────────────────────────
+  function switchMode(m) {
+    state.mode = m;
+    document.getElementById('tab-random').classList.toggle('active', m === 'random');
+    document.getElementById('tab-pass').classList.toggle('active',   m === 'passphrase');
+    document.getElementById('random-opts').style.display      = m === 'random'      ? 'block' : 'none';
+    document.getElementById('passphrase-opts').style.display  = m === 'passphrase'  ? 'block' : 'none';
+  }
+
+  function toggle(elId, key) {
+    state[key] = !state[key];
+    document.getElementById(elId).classList.toggle('active', state[key]);
+  }
+
+  function updateLen(v) {
+    state.length = +v;
+    document.getElementById('len-val').textContent = v;
+  }
+
+  function updateWords(v) {
+    state.wordCount = +v;
+    document.getElementById('words-val').textContent = v;
+  }
+
+  let activeSep = null;
+  function setSep(sep, btn) {
+    state.separator = sep;
+    document.querySelectorAll('#sep-btns .tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // ─── Copy ─────────────────────────────────────────────────────────────────
+  document.getElementById('copy-btn').addEventListener('click', async () => {
+    const pwd = document.getElementById('password-output').value;
+    if (!pwd) return;
+    try {
+      await navigator.clipboard.writeText(pwd);
+      const btn = document.getElementById('copy-btn');
+      const orig = btn.textContent;
+      btn.textContent = '✓';
+      btn.style.color = 'var(--accent2)';
+      btn.style.borderColor = 'var(--accent2)';
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.style.color = '';
+        btn.style.borderColor = '';
+      }, 1800);
+    } catch {}
+  });
+
+  // ─── Init ─────────────────────────────────────────────────────────────────
+  generate();
+</script>
+</body>
+</html>
